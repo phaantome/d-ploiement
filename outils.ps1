@@ -214,6 +214,9 @@ function Read-Numeros($saisie, $max) {
 }
 
 function Start-Menu {
+    # Vider le clavier : la touche Entree tapee apres O/N dans lancer.bat
+    # restait en attente et etait lue comme un choix vide.
+    try { $Host.UI.RawUI.FlushInputBuffer() } catch { }
     while ($true) {
         Write-Host ""
         Write-Host "============ BOITE A OUTILS ============" -ForegroundColor Cyan
@@ -224,6 +227,7 @@ function Start-Menu {
         Write-Host "  Q. Quitter"
         $saisie = Read-Host "Categorie"
         if ($saisie -match '^[qQ]$') { return }
+        if (-not $saisie.Trim()) { continue }          # Entree seule : on reaffiche le menu
         $n = Read-Numeros $saisie $cats.Count
         if ($null -eq $n -or $n.Count -ne 1) { Write-Host "Choix invalide." -ForegroundColor Yellow; continue }
         $cat = $cats[$n[0] - 1].Name
