@@ -1,0 +1,43 @@
+@echo off
+rem ================================================================
+rem  mettre-a-jour.bat - a la racine de la cle USB
+rem  Copie sur la cle la derniere version des scripts de GitHub.
+rem  La copie de la cle devient IDENTIQUE a GitHub : une modification
+rem  faite directement sur la cle est effacee. Modifiez les scripts
+rem  sur votre PC d'intervention, puis faites un push.
+rem ================================================================
+
+set GIT=%~dp0PortableGit\bin\git.exe
+set DEPOT=%~dp0depot
+set URL=https://github.com/phaantome/d-ploiement
+set BRANCHE=main
+
+if not exist "%GIT%" (
+  echo ERREUR : Git portable introuvable : %GIT%
+  goto :fin
+)
+
+if exist "%DEPOT%\.git" goto :maj
+
+echo Premier telechargement des scripts...
+"%GIT%" clone --branch %BRANCHE% %URL% "%DEPOT%"
+if errorlevel 1 (
+  echo ECHEC du telechargement ^(reseau ?^).
+  goto :fin
+)
+goto :version
+
+:maj
+echo Mise a jour des scripts...
+"%GIT%" -C "%DEPOT%" fetch origin %BRANCHE%
+if errorlevel 1 (
+  echo ECHEC de la mise a jour ^(reseau ?^) : la version de la cle est conservee.
+  goto :version
+)
+"%GIT%" -C "%DEPOT%" reset --hard origin/%BRANCHE%
+
+:version
+"%GIT%" -C "%DEPOT%" log -1 --date=format:%%d/%%m/%%Y --format="Version sur la cle : %%h - %%s (%%cd)"
+
+:fin
+if /I not "%~1"=="sanspause" pause
