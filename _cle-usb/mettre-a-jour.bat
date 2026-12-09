@@ -11,6 +11,10 @@ set GIT=%~dp0PortableGit\bin\git.exe
 set DEPOT=%~dp0depot
 set URL=https://github.com/phaantome/d-ploiement
 set BRANCHE=main
+rem La cle (FAT32/exFAT) n'enregistre pas de proprietaire : Git refuse le
+rem depot ("dubious ownership"). Cette option l'autorise pour cette
+rem commande uniquement, sans rien modifier sur le poste.
+set GITOPT=-c safe.directory=*
 
 if not exist "%GIT%" (
   echo ERREUR : Git portable introuvable : %GIT%
@@ -20,7 +24,7 @@ if not exist "%GIT%" (
 if exist "%DEPOT%\.git" goto :maj
 
 echo Premier telechargement des scripts...
-"%GIT%" clone --branch %BRANCHE% %URL% "%DEPOT%"
+"%GIT%" %GITOPT% clone --branch %BRANCHE% %URL% "%DEPOT%"
 if errorlevel 1 (
   echo ECHEC du telechargement ^(reseau ?^).
   goto :fin
@@ -29,15 +33,15 @@ goto :version
 
 :maj
 echo Mise a jour des scripts...
-"%GIT%" -C "%DEPOT%" fetch origin %BRANCHE%
+"%GIT%" %GITOPT% -C "%DEPOT%" fetch origin %BRANCHE%
 if errorlevel 1 (
-  echo ECHEC de la mise a jour ^(reseau ?^) : la version de la cle est conservee.
+  echo ECHEC de la mise a jour : la version de la cle est conservee.
   goto :version
 )
-"%GIT%" -C "%DEPOT%" reset --hard origin/%BRANCHE%
+"%GIT%" %GITOPT% -C "%DEPOT%" reset --hard origin/%BRANCHE%
 
 :version
-"%GIT%" -C "%DEPOT%" log -1 --date=format:%%d/%%m/%%Y --format="Version sur la cle : %%h - %%s (%%cd)"
+"%GIT%" %GITOPT% -C "%DEPOT%" log -1 --date=format:%%d/%%m/%%Y --format="Version sur la cle : %%h - %%s (%%cd)"
 
 :fin
 if /I not "%~1"=="sanspause" pause
