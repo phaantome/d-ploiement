@@ -29,7 +29,10 @@ call "%~dp0mettre-a-jour.bat" sanspause
 
 rem --- Ouvrir la boite a outils ---
 :lancer
-powershell -NoProfile -ExecutionPolicy Bypass -File "%DEPOT%\outils.ps1" /logs "%~dp0logs" %*
+rem Tout ce que produisent les scripts va dans resultats\ (jamais envoye
+rem automatiquement). Pour envoyer un fichier : le deplacer dans logs\
+rem puis lancer envoyer-logs.bat.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%DEPOT%\outils.ps1" /logs "%~dp0resultats\journaux" /resultats "%~dp0resultats" %*
 set CODE=%errorlevel%
 pause
 exit /b %CODE%

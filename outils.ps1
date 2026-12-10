@@ -27,18 +27,22 @@
 #    sequence  : un fichier  description.txt   dans le dossier
 #
 #  Chaque script peut recevoir le contexte avec : param($Contexte)
-#  ($Contexte.DossierLogs = dossier logs de la cle, $Contexte.NomPoste...)
+#  ($Contexte.DossierResultats = dossier resultats de la cle,
+#   $Contexte.DossierLogs = journaux d'execution, $Contexte.NomPoste...)
+#  Les fichiers produits par les scripts vont dans DossierResultats :
+#  ils ne sont JAMAIS envoyes sur GitHub automatiquement.
 #  Pas d'accents dans les scripts (encodage Windows PowerShell 5.1).
 # =====================================================================
 
 $Racine         = $PSScriptRoot
 $DossierSecrets = Join-Path (Split-Path $Racine -Parent) 'secrets'   # sur la cle, hors depot
-$Exclus         = @('.git', 'logs-local')
+$Exclus         = @('.git', 'logs-local', 'resultats-local')
 
 # ---------------------------------------------------------------------
 # 1. Lire les parametres :  /categorie nom nom /categorie nom ...
 # ---------------------------------------------------------------------
 $DossierLogs    = $null
+$DossierResultats = $null
 $ArretSurErreur = $false
 $ModeListe      = $false
 $ModeAide       = $false
@@ -60,11 +64,13 @@ foreach ($arg in $args) {
         exit 1
     }
     if ($optionCourante -eq 'logs') { $DossierLogs = $arg; $optionCourante = $null; continue }
+    if ($optionCourante -eq 'resultats') { $DossierResultats = $arg; $optionCourante = $null; continue }
     foreach ($nom in ($arg -split ',')) {
         if ($nom.Trim()) { $demandes.Add([pscustomobject]@{ Categorie = $optionCourante; Nom = $nom.Trim() }) }
     }
 }
 if (-not $DossierLogs) { $DossierLogs = Join-Path $Racine 'logs-local' }
+if (-not $DossierResultats) { $DossierResultats = Join-Path $Racine 'resultats-local' }
 
 # ---------------------------------------------------------------------
 # 2. Lecture du contenu du depot
@@ -158,6 +164,7 @@ function Invoke-Lot($items, $titre) {
         Racine         = $Racine
         DossierSecrets = $DossierSecrets
         DossierLogs    = $DossierLogs
+        DossierResultats = $DossierResultats
         NomPoste       = $env:COMPUTERNAME
     }
 

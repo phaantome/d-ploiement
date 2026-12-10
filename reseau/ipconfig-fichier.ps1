@@ -1,12 +1,13 @@
-# Description : Enregistre ipconfig /all dans logs\reseau\<poste>_<date>.txt sur la cle
+# Description : Enregistre ipconfig /all dans resultats\reseau\<poste>_<date>.txt sur la cle
 param($Contexte)
 
-# Dossier logs de la cle (fourni par outils.ps1 / lancer.bat)
-if (-not $Contexte -or -not $Contexte.DossierLogs) {
-    throw "Dossier logs inconnu : lancez ce script depuis lancer.bat (outils.ps1 a jour)."
+# Dossier resultats de la cle (fourni par outils.ps1 / lancer.bat)
+# Jamais envoye automatiquement sur GitHub.
+if (-not $Contexte -or -not $Contexte.DossierResultats) {
+    throw "Dossier resultats inconnu : lancez ce script depuis lancer.bat (outils.ps1 a jour)."
 }
 
-$dossier = Join-Path $Contexte.DossierLogs 'reseau'
+$dossier = Join-Path $Contexte.DossierResultats 'reseau'
 New-Item -ItemType Directory -Path $dossier -Force | Out-Null
 
 # Un fichier par passage : NOMPOSTE_2026-12-10_1650.txt
@@ -23,4 +24,4 @@ $contenu += ipconfig /all
 $contenu | Set-Content -Path $fichier -Encoding UTF8
 
 Write-Host "ipconfig /all enregistre dans : $fichier"
-Write-Host "Il partira sur GitHub au prochain envoyer-logs.bat (logs/reseau/)."
+Write-Host "Pour l'envoyer sur GitHub : deplacez-le dans logs\ puis lancez envoyer-logs.bat."

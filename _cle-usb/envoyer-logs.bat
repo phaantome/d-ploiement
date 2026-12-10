@@ -5,6 +5,9 @@ rem  envoyer-logs.bat - a la racine de la cle USB
 rem  ENVOIE vers le depot GitHub PRIVE :
 rem    D:\logs, D:\captures et D:\pour-claude (notes pour Claude)
 rem  Pour RECEVOIR le contenu du depot prive : mettre-a-jour.bat
+rem  D:\logs est une boite d'envoi : seuls les fichiers que vous y
+rem  deposez partent. Les resultats des scripts (D:\resultats) ne sont
+rem  jamais envoyes automatiquement.
 rem
 rem  A preparer une seule fois sur la cle :
 rem    secrets\token_logs.txt  : le jeton GitHub (une seule ligne)
