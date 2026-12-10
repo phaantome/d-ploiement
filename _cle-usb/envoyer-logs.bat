@@ -2,10 +2,9 @@
 setlocal EnableDelayedExpansion
 rem ================================================================
 rem  envoyer-logs.bat - a la racine de la cle USB
-rem  Synchronise la cle avec le depot GitHub PRIVE :
-rem    - ENVOIE  D:\logs, D:\captures et D:\pour-claude (notes pour Claude)
-rem    - RECOIT  le contenu du depot prive dans D:\journal
-rem              (dont D:\journal\pour-claude)
+rem  ENVOIE vers le depot GitHub PRIVE :
+rem    D:\logs, D:\captures et D:\pour-claude (notes pour Claude)
+rem  Pour RECEVOIR le contenu du depot prive : mettre-a-jour.bat
 rem
 rem  A preparer une seule fois sur la cle :
 rem    secrets\token_logs.txt  : le jeton GitHub (une seule ligne)
@@ -73,8 +72,8 @@ rem --- 4. Enregistrer (commit) ---
 "%GIT%" %GITOPT% -C "%JOURNAL%" diff --cached --quiet
 if errorlevel 1 "%GIT%" %GITOPT% -C "%JOURNAL%" commit -q -m "Envoi depuis %COMPUTERNAME% le %date% %time:~0,5%"
 
-rem --- 5. Recevoir les nouveautes du depot prive (pull) ---
-echo Synchronisation avec le depot prive...
+rem --- 5. Recuperer les nouveautes avant d'envoyer (exige par Git) ---
+echo Envoi vers le depot prive...
 "%GIT%" %GITOPT% -C "%JOURNAL%" pull -q --rebase "!URLAUTH!" %BRANCHE% >nul 2>&1
 if errorlevel 1 "%GIT%" %GITOPT% -C "%JOURNAL%" rebase --abort >nul 2>&1
 
@@ -87,9 +86,7 @@ if errorlevel 1 (
 rem --- 6. Envoyer (push) ---
 "%GIT%" %GITOPT% -C "%JOURNAL%" push -q "!URLAUTH!" HEAD:%BRANCHE%
 if errorlevel 1 goto :echec
-echo OK : cle et depot prive synchronises.
-echo   Envoye : logs, captures, notes pour Claude
-echo   Recu   : %JOURNAL% (dont le dossier pour-claude)
+echo OK : logs, captures et notes pour Claude envoyes sur GitHub.
 goto :fin
 
 :echecclone

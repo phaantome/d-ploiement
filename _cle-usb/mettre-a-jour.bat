@@ -1,6 +1,11 @@
 @echo off
+setlocal EnableDelayedExpansion
 rem ================================================================
 rem  mettre-a-jour.bat - a la racine de la cle USB
+rem  Recoit sur la cle :
+rem    - la derniere version des scripts (depot public)      -> depot\
+rem    - si le jeton est present dans secrets\, le contenu du
+rem      depot prive (notes pour-claude, logs, captures)     -> journal\
 rem  Copie sur la cle la derniere version des scripts de GitHub.
 rem  La copie de la cle devient IDENTIQUE a GitHub : une modification
 rem  faite directement sur la cle est effacee. Modifiez les scripts
@@ -11,6 +16,7 @@ set GIT=%~dp0PortableGit\bin\git.exe
 set DEPOT=%~dp0depot
 set URL=https://github.com/phaantome/d-ploiement
 set BRANCHE=main
+set "JOURNAL=%~dp0journal"
 rem La cle (FAT32/exFAT) n'enregistre pas de proprietaire : Git refuse le
 rem depot ("dubious ownership"). Cette option l'autorise pour cette
 rem commande uniquement, sans rien modifier sur le poste.
@@ -54,5 +60,39 @@ if errorlevel 1 echo NOTE : une nouvelle version de mettre-a-jour.bat existe dan
 :version
 "%GIT%" %GITOPT% -C "%DEPOT%" log -1 --date=format:%%d/%%m/%%Y --format="Version sur la cle : %%h - %%s (%%cd)"
 
+rem ================================================================
+rem  Depot prive (seulement si secrets\token_logs.txt et depot_logs.txt existent)
+rem ================================================================
+if not exist "%~dp0secrets\token_logs.txt" goto :fin
+if not exist "%~dp0secrets\depot_logs.txt" goto :fin
+set /p TOKEN=<"%~dp0secrets\token_logs.txt"
+set /p URLLOGS=<"%~dp0secrets\depot_logs.txt"
+set "URLAUTH=!URLLOGS:https://=https://x-access-token:%TOKEN%@!"
+set GIT_TERMINAL_PROMPT=0
+set GITPRIV=%GITOPT% -c credential.helper= -c user.name=CleUSB -c user.email=cle-usb@local
+echo.
+echo Reception du depot prive...
+if exist "%JOURNAL%\.git" goto :privemaj
+"%GIT%" %GITPRIV% clone -q "!URLAUTH!" "%JOURNAL%"
+if errorlevel 1 goto :priveechec
+rem On retire le jeton de la configuration enregistree
+"%GIT%" %GITPRIV% -C "%JOURNAL%" remote set-url origin "%URLLOGS%"
+goto :priveok
+
+:privemaj
+"%GIT%" %GITPRIV% -C "%JOURNAL%" pull -q --rebase "!URLAUTH!" %BRANCHE%
+if errorlevel 1 goto :priveechecmaj
+
+:priveok
+echo Depot prive a jour dans journal\ (notes pour-claude, logs, captures).
+goto :fin
+
+:priveechecmaj
+"%GIT%" %GITPRIV% -C "%JOURNAL%" rebase --abort >nul 2>&1
+:priveechec
+echo ECHEC de la reception du depot prive : journal\ est conserve tel quel.
+echo Causes possibles : pas de reseau, jeton expire, adresse du depot incorrecte.
+
 :fin
+endlocal
 if /I not "%~1"=="sanspause" pause
