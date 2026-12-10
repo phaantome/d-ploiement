@@ -40,6 +40,17 @@ if errorlevel 1 (
 )
 "%GIT%" %GITOPT% -C "%DEPOT%" reset --hard origin/%BRANCHE%
 
+rem --- Mettre a jour les outils de la cle (lancer.bat, envoyer-logs.bat) ---
+rem Pas quand on est appele par lancer.bat : il est en cours d'execution
+rem et ne doit pas etre remplace pendant qu'il tourne.
+if /I "%~1"=="sanspause" goto :version
+for %%F in (lancer.bat envoyer-logs.bat) do (
+  if exist "%DEPOT%\_cle-usb\%%F" copy /Y "%DEPOT%\_cle-usb\%%F" "%~dp0%%F" >nul
+)
+echo Outils de la cle mis a jour : lancer.bat, envoyer-logs.bat
+if exist "%DEPOT%\_cle-usb\mettre-a-jour.bat" fc /b "%DEPOT%\_cle-usb\mettre-a-jour.bat" "%~f0" >nul
+if errorlevel 1 echo NOTE : une nouvelle version de mettre-a-jour.bat existe dans depot\_cle-usb : copiez-la a la racine de la cle.
+
 :version
 "%GIT%" %GITOPT% -C "%DEPOT%" log -1 --date=format:%%d/%%m/%%Y --format="Version sur la cle : %%h - %%s (%%cd)"
 

@@ -2,8 +2,10 @@
 setlocal EnableDelayedExpansion
 rem ================================================================
 rem  envoyer-logs.bat - a la racine de la cle USB
-rem  Envoie les logs (D:\logs) et les captures d'ecran (D:\captures)
-rem  vers le depot GitHub PRIVE.
+rem  Synchronise la cle avec le depot GitHub PRIVE :
+rem    - ENVOIE  D:\logs, D:\captures et D:\pour-claude (notes pour Claude)
+rem    - RECOIT  le contenu du depot prive dans D:\journal
+rem              (dont D:\journal\pour-claude)
 rem
 rem  A preparer une seule fois sur la cle :
 rem    secrets\token_logs.txt  : le jeton GitHub (une seule ligne)
@@ -12,7 +14,7 @@ rem    secrets\depot_logs.txt  : l'adresse du depot prive (une seule ligne)
 rem                              ex: https://github.com/phaantome/mon-depot-prive.git
 rem
 rem  Fonctionnement :
-rem    - les fichiers de logs\ et captures\ sont DEPLACES dans journal\
+rem    - les fichiers de logs\, captures\ et pour-claude\ sont DEPLACES dans journal\
 rem      (copie locale du depot prive sur la cle), puis envoyes ;
 rem    - sans reseau, ils restent dans journal\ et partent au prochain envoi ;
 rem    - le jeton n'est jamais enregistre sur le poste.
@@ -60,13 +62,21 @@ if not exist "%JOURNAL%\logs" mkdir "%JOURNAL%\logs"
 if not exist "%JOURNAL%\captures" mkdir "%JOURNAL%\captures"
 if exist "%CLE%logs" robocopy "%CLE%logs" "%JOURNAL%\logs" /E /MOV /NJH /NJS /NFL /NDL >nul
 if exist "%CLE%captures" robocopy "%CLE%captures" "%JOURNAL%\captures" /E /MOV /NJH /NJS /NFL /NDL >nul
+if not exist "%JOURNAL%\pour-claude" mkdir "%JOURNAL%\pour-claude"
+if exist "%CLE%pour-claude" robocopy "%CLE%pour-claude" "%JOURNAL%\pour-claude" /E /MOV /NJH /NJS /NFL /NDL >nul
 if not exist "%CLE%logs" mkdir "%CLE%logs"
 if not exist "%CLE%captures" mkdir "%CLE%captures"
+if not exist "%CLE%pour-claude" mkdir "%CLE%pour-claude"
 
 rem --- 4. Enregistrer (commit) ---
 "%GIT%" %GITOPT% -C "%JOURNAL%" add -A
 "%GIT%" %GITOPT% -C "%JOURNAL%" diff --cached --quiet
 if errorlevel 1 "%GIT%" %GITOPT% -C "%JOURNAL%" commit -q -m "Envoi depuis %COMPUTERNAME% le %date% %time:~0,5%"
+
+rem --- 5. Recevoir les nouveautes du depot prive (pull) ---
+echo Synchronisation avec le depot prive...
+"%GIT%" %GITOPT% -C "%JOURNAL%" pull -q --rebase "!URLAUTH!" %BRANCHE% >nul 2>&1
+if errorlevel 1 "%GIT%" %GITOPT% -C "%JOURNAL%" rebase --abort >nul 2>&1
 
 "%GIT%" %GITOPT% -C "%JOURNAL%" rev-parse --verify -q HEAD >nul
 if errorlevel 1 (
@@ -74,13 +84,12 @@ if errorlevel 1 (
   goto :fin
 )
 
-rem --- 5. Envoyer (push) ---
-echo Envoi vers le depot prive...
-"%GIT%" %GITOPT% -C "%JOURNAL%" pull -q --rebase "!URLAUTH!" %BRANCHE% >nul 2>&1
-if errorlevel 1 "%GIT%" %GITOPT% -C "%JOURNAL%" rebase --abort >nul 2>&1
+rem --- 6. Envoyer (push) ---
 "%GIT%" %GITOPT% -C "%JOURNAL%" push -q "!URLAUTH!" HEAD:%BRANCHE%
 if errorlevel 1 goto :echec
-echo OK : logs et captures envoyes sur GitHub.
+echo OK : cle et depot prive synchronises.
+echo   Envoye : logs, captures, notes pour Claude
+echo   Recu   : %JOURNAL% (dont le dossier pour-claude)
 goto :fin
 
 :echecclone
