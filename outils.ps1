@@ -27,6 +27,7 @@
 #    sequence  : un fichier  description.txt   dans le dossier
 #
 #  Chaque script peut recevoir le contexte avec : param($Contexte)
+#  ($Contexte.DossierLogs = dossier logs de la cle, $Contexte.NomPoste...)
 #  Pas d'accents dans les scripts (encodage Windows PowerShell 5.1).
 # =====================================================================
 
@@ -156,6 +157,7 @@ function Invoke-Lot($items, $titre) {
     $Contexte = @{
         Racine         = $Racine
         DossierSecrets = $DossierSecrets
+        DossierLogs    = $DossierLogs
         NomPoste       = $env:COMPUTERNAME
     }
 
